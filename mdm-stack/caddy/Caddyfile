@@ -1,0 +1,24 @@
+{
+    email developer@optionallabs.com
+}
+
+hashmap.online {
+    # SCEP endpoint
+    handle /scep* {
+        reverse_proxy scep:8080
+    }
+
+    # NanoMDM endpoints
+    handle /mdm* {
+        reverse_proxy nanomdm:9000
+    }
+
+    handle /v1/* {
+        reverse_proxy nanomdm:9000
+    }
+
+    # Dashboard (default)
+    handle /* {
+        reverse_proxy dashboard:3000
+    }
+}

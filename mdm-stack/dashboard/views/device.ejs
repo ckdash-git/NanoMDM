@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device - <%= device.id %>
+    </title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .action-card {
+            margin-bottom: 1rem;
+        }
+
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+        }
+
+        .section-title {
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">NanoMDM Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <a href="/" class="btn btn-secondary mb-3">&larr; Back</a>
+
+        <% if (message) { %>
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <%= message %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <% } %>
+
+                <!-- Device Info Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <strong>Device:</strong>
+                        <%= device.serial_number || device.id %>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Device ID:</strong> <code><%= device.id %></code></p>
+                                <p><strong>Platform:</strong>
+                                    <%= device.platform || 'iOS' %>
+                                </p>
+                                <p><strong>Serial Number:</strong>
+                                    <%= device.serial_number || 'N/A' %>
+                                </p>
+                                <p><strong>Last Check-in:</strong>
+                                    <%= new Date(device.updated_at).toLocaleString() %>
+                                </p>
+                            </div>
+                            <% if (deviceInfo) { %>
+                                <div class="col-md-6">
+                                    <% if (deviceInfo.DeviceName) { %>
+                                        <p><strong>Device Name:</strong>
+                                            <%= deviceInfo.DeviceName %>
+                                        </p>
+                                        <% } %>
+                                            <% if (deviceInfo.ModelName) { %>
+                                                <p><strong>Model:</strong>
+                                                    <%= deviceInfo.ModelName %>
+                                                </p>
+                                                <% } %>
+                                                    <% if (deviceInfo.OSVersion) { %>
+                                                        <p><strong>iOS Version:</strong>
+                                                            <%= deviceInfo.OSVersion %> (<%= deviceInfo.BuildVersion
+                                                                    || '' %>)
+                                                        </p>
+                                                        <% } %>
+                                                            <% if (deviceInfo.BatteryLevel !==undefined) { %>
+                                                                <p><strong>Battery:</strong>
+                                                                    <%= Math.round(deviceInfo.BatteryLevel * 100) %>%
+                                                                </p>
+                                                                <% } %>
+                                                                    <% if (deviceInfo.AvailableDeviceCapacity
+                                                                        !==undefined) { %>
+                                                                        <p><strong>Storage:</strong>
+                                                                            <%= parseFloat(deviceInfo.AvailableDeviceCapacity).toFixed(2)
+                                                                                %> GB free / <%=
+                                                                                    parseFloat(deviceInfo.DeviceCapacity).toFixed(2)
+                                                                                    %> GB total
+                                                                        </p>
+                                                                        <% } %>
+                                                                            <% if (deviceInfo.WiFiMAC) { %>
+                                                                                <p><strong>WiFi MAC:</strong>
+                                                                                    <%= deviceInfo.WiFiMAC %>
+                                                                                </p>
+                                                                                <% } %>
+                                </div>
+                                <% } else { %>
+                                    <div class="col-md-6">
+                                        <p class="text-muted">Click "Get Device Info" to fetch detailed device
+                                            information.</p>
+                                    </div>
+                                    <% } %>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- Basic Commands -->
+                    <div class="col-md-6">
+                        <div class="card action-card">
+                            <div class="card-header">
+                                <h5 class="mb-0">🔒 Basic Commands</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <form action="/command/<%= device.id %>/device-info" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-info">📱 Get Device Info</button>
+                                    </form>
+                                    <form action="/command/<%= device.id %>/app-list" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-secondary">📋 List Apps</button>
+                                    </form>
+                                    <form action="/command/<%= device.id %>/profile-list" method="POST"
+                                        class="d-inline">
+                                        <button type="submit" class="btn btn-outline-primary">📄 List Profiles</button>
+                                    </form>
+                                </div>
+                                <hr>
+                                <form action="/command/<%= device.id %>/lock" method="POST" class="mb-2">
+                                    <div class="input-group">
+                                        <input type="text" name="message" class="form-control"
+                                            placeholder="Lock message (optional)">
+                                        <button type="submit" class="btn btn-warning">🔐 Lock Device</button>
+                                    </div>
+                                </form>
+                                <form action="/command/<%= device.id %>/erase" method="POST">
+                                    <button type="submit" class="btn btn-danger"
+                                        onclick="return confirm('⚠️ This will ERASE ALL DATA. Are you absolutely sure?')">
+                                        ⚠️ Erase Device
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Device-Wide Restrictions -->
+                    <div class="col-md-6">
+                        <div class="card action-card">
+                            <div class="card-header bg-warning">
+                                <h5 class="mb-0">🚫 Device-Wide Restrictions</h5>
+                            </div>
+                            <div class="card-body">
+                                <form action="/command/<%= device.id %>/install-restrictions" method="POST">
+                                    <p class="text-muted small">These restrictions affect the ENTIRE device:</p>
+
+                                    <div class="toggle-switch">
+                                        <label>Screenshots:</label>
+                                        <select name="allowScreenShot" class="form-select form-select-sm"
+                                            style="width:auto">
+                                            <option value="">-- No Change --</option>
+                                            <option value="true">✅ Allow</option>
+                                            <option value="false">🚫 Block</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="toggle-switch">
+                                        <label>Camera:</label>
+                                        <select name="allowCamera" class="form-select form-select-sm"
+                                            style="width:auto">
+                                            <option value="">-- No Change --</option>
+                                            <option value="true">✅ Allow</option>
+                                            <option value="false">🚫 Block</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="toggle-switch">
+                                        <label>App Installation:</label>
+                                        <select name="allowAppInstallation" class="form-select form-select-sm"
+                                            style="width:auto">
+                                            <option value="">-- No Change --</option>
+                                            <option value="true">✅ Allow</option>
+                                            <option value="false">🚫 Block</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="toggle-switch">
+                                        <label>Safari:</label>
+                                        <select name="allowSafari" class="form-select form-select-sm"
+                                            style="width:auto">
+                                            <option value="">-- No Change --</option>
+                                            <option value="true">✅ Allow</option>
+                                            <option value="false">🚫 Block</option>
+                                        </select>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-warning mt-3 w-100">
+                                        📥 Install Restrictions Profile
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- App-Specific Configuration -->
+                    <div class="col-md-6">
+                        <div class="card action-card">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0">📱 App-Specific Configuration</h5>
+                            </div>
+                            <div class="card-body">
+                                <form action="/command/<%= device.id %>/managed-app-config" method="POST">
+                                    <p class="text-muted small">Configure settings for a specific app (must be installed
+                                        via MDM):</p>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">App Bundle ID:</label>
+                                        <input type="text" name="bundleId" class="form-control"
+                                            placeholder="com.yourcompany.yourapp" required>
+                                    </div>
+
+                                    <div class="toggle-switch">
+                                        <label>Screenshot Prevention:</label>
+                                        <select name="screenshotPrevention" class="form-select form-select-sm"
+                                            style="width:auto">
+                                            <option value="">-- No Change --</option>
+                                            <option value="true">🚫 Prevent</option>
+                                            <option value="false">✅ Allow</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="toggle-switch">
+                                        <label>Copy/Paste:</label>
+                                        <select name="copyPasteEnabled" class="form-select form-select-sm"
+                                            style="width:auto">
+                                            <option value="">-- No Change --</option>
+                                            <option value="true">✅ Enable</option>
+                                            <option value="false">🚫 Disable</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Custom Config (JSON):</label>
+                                        <textarea name="customConfig" class="form-control" rows="2"
+                                            placeholder='{"key": "value"}'></textarea>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-success w-100">
+                                        📤 Send App Configuration
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Remove Profile -->
+                    <div class="col-md-6">
+                        <div class="card action-card">
+                            <div class="card-header bg-danger text-white">
+                                <h5 class="mb-0">🗑️ Remove Profile</h5>
+                            </div>
+                            <div class="card-body">
+                                <form action="/command/<%= device.id %>/remove-profile" method="POST">
+                                    <div class="mb-3">
+                                        <label class="form-label">Profile Identifier:</label>
+                                        <input type="text" name="profileId" class="form-control"
+                                            placeholder="com.nanomdm.profile.xxxx" required>
+                                        <small class="text-muted">Use "List Profiles" to see installed profiles</small>
+                                    </div>
+                                    <button type="submit" class="btn btn-outline-danger w-100"
+                                        onclick="return confirm('Remove this profile?')">
+                                        🗑️ Remove Profile
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Installed Profiles -->
+                <% if (profileList && profileList.length> 0) { %>
+                    <div class="card mt-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0">📄 Installed Profiles (<%= profileList.length %>)</h5>
+                        </div>
+                        <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                            <table class="table table-sm table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Identifier</th>
+                                        <th>Organization</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% profileList.forEach(p=> { %>
+                                        <tr>
+                                            <td>
+                                                <%= p.PayloadDisplayName || 'N/A' %>
+                                            </td>
+                                            <td><code class="small"><%= p.PayloadIdentifier %></code></td>
+                                            <td>
+                                                <%= p.PayloadOrganization || '-' %>
+                                            </td>
+                                        </tr>
+                                        <% }); %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <% } %>
+
+                        <!-- Installed Apps -->
+                        <% if (installedApps && installedApps.length> 0) { %>
+                            <div class="card mt-4">
+                                <div class="card-header bg-secondary text-white">
+                                    <h5 class="mb-0">📱 Installed Apps (<%= installedApps.length %>)</h5>
+                                </div>
+                                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                                    <table class="table table-sm table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>Name</th>
+                                                <th>Bundle ID</th>
+                                                <th>Version</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% installedApps.forEach(app=> { %>
+                                                <tr>
+                                                    <td>
+                                                        <%= app.Name || app.Identifier %>
+                                                    </td>
+                                                    <td><code class="small"><%= app.Identifier %></code></td>
+                                                    <td>
+                                                        <%= app.Version || app.ShortVersion || '-' %>
+                                                    </td>
+                                                </tr>
+                                                <% }); %>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <% } %>
+
+                                <!-- Recent Commands -->
+                                <% if (commands && commands.length> 0) { %>
+                                    <div class="card mt-4">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">📜 Recent Commands</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Type</th>
+                                                        <th>Status</th>
+                                                        <th>Time</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <% commands.forEach(cmd=> { %>
+                                                        <tr>
+                                                            <td>
+                                                                <%= cmd.request_type %>
+                                                            </td>
+                                                            <td>
+                                                                <% if (cmd.status==='Acknowledged' ) { %>
+                                                                    <span class="badge bg-success">✓ <%= cmd.status %>
+                                                                    </span>
+                                                                    <% } else if (cmd.status==='Error' ) { %>
+                                                                        <span class="badge bg-danger">✗ <%= cmd.status
+                                                                                %></span>
+                                                                        <% } else { %>
+                                                                            <span class="badge bg-warning">
+                                                                                <%= cmd.status %>
+                                                                            </span>
+                                                                            <% } %>
+                                                            </td>
+                                                            <td>
+                                                                <%= new Date(cmd.created_at).toLocaleString() %>
+                                                            </td>
+                                                        </tr>
+                                                        <% }); %>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <% } %>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

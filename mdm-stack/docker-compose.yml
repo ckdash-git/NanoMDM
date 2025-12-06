@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  nanomdm:
+    image: ghcr.io/micromdm/nanomdm:latest
+    restart: always
+    command:
+      - "-storage"
+      - "pgsql"
+      - "-storage-dsn"
+      - "postgres://nanomdm:b3294a2f6e5f97b9@postgres:5432/nanomdm?sslmode=disable"
+      - "-api"
+      - "MDM_API_b3294a2f6e5f97b9b6095f6c"
+      - "-ca"
+      - "/certs/ca.pem"
+      - "-debug"
+    volumes:
+      - ./scep-data:/certs:ro
+      - ./push-certs:/push-certs:ro
+    depends_on:
+      - postgres
+      - scep
+    networks:
+      - mdm-net
+
+  scep:
+    build: ./scep
+    restart: always
+    volumes:
+      - ./scep-data:/depot
+    command:
+      - "-challenge"
+      - "MDM_SCEP_b3294a2f6e5f97b9"
+      - "-allowrenew"
+      - "0"
+      - "-depot"
+      - "/depot"
+    networks:
+      - mdm-net
+
+  postgres:
+    image: postgres:13-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: nanomdm
+      POSTGRES_PASSWORD: b3294a2f6e5f97b9
+      POSTGRES_DB: nanomdm
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./nanomdm/storage/pgsql/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - mdm-net
+
+  dashboard:
+    build: ./dashboard
+    restart: always
+    environment:
+      - DB_HOST=postgres
+      - DB_USER=nanomdm
+      - DB_PASS=b3294a2f6e5f97b9
+      - DB_NAME=nanomdm
+      - NANOMDM_URL=http://nanomdm:9000
+      - NANOMDM_API_KEY=MDM_API_b3294a2f6e5f97b9b6095f6c
+    depends_on:
+      - postgres
+      - nanomdm
+    networks:
+      - mdm-net
+
+  caddy:
+    image: caddy:2
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - nanomdm
+      - scep
+      - dashboard
+    networks:
+      - mdm-net
+
+volumes:
+  pg-data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  mdm-net:
